@@ -12,9 +12,8 @@
 //! screen.
 
 use crate::model::{
-    Alert, Area, AuditEntry, Capabilities, DeviceState, LoginResponse, MatterNode,
-    MatterNodesResponse, ModeConfig, ModeRecord, PluginRecord, Role, Rule, RuleFiring, RuleGroup,
-    Scene, SystemStatus, UserInfo,
+    Alert, Area, AuditEntry, Capabilities, DeviceState, LoginResponse, ModeConfig, ModeRecord,
+    PluginRecord, Role, Rule, RuleFiring, RuleGroup, Scene, SystemStatus, UserInfo,
 };
 use anyhow::{Context, Result, anyhow};
 use reqwest::{Client, Method, RequestBuilder, Response, StatusCode};
@@ -847,29 +846,6 @@ impl HomeCoreClient {
             .await
             .map_err(|e| anyhow!("stream connect failed: {}", e.without_url()))?;
         check_status(resp).await
-    }
-
-    // ── Matter ───────────────────────────────────────────────────────────
-
-    pub async fn list_matter_nodes(&self) -> Result<Vec<MatterNode>> {
-        let body: MatterNodesResponse = self.get_json("/plugins/matter/nodes").await?;
-        Ok(body.nodes)
-    }
-
-    pub async fn matter_commission(&self, payload: Value) -> Result<()> {
-        self.send_empty(Method::POST, "/plugins/matter/commission", Some(payload))
-            .await
-    }
-
-    pub async fn matter_reinterview(&self, node_id: &str) -> Result<()> {
-        let body = json!({ "node_id": node_id });
-        self.send_empty(Method::POST, "/plugins/matter/reinterview", Some(body))
-            .await
-    }
-
-    pub async fn matter_remove_node(&self, node_id: &str) -> Result<()> {
-        let path = format!("/plugins/matter/nodes/{}", seg(node_id));
-        self.send_empty(Method::DELETE, &path, None).await
     }
 }
 

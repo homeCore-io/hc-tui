@@ -3,8 +3,8 @@
 
 use crate::app::test_support::signed_in;
 use crate::model::{
-    Area, Capabilities, DeviceState, MatterNodesResponse, ModeRecord, PluginRecord, RequiresRole,
-    Role, Rule, RuleFiring, SystemStatus, TempUnit, merge_scenes,
+    Area, Capabilities, DeviceState, ModeRecord, PluginRecord, RequiresRole, Role, Rule,
+    RuleFiring, SystemStatus, TempUnit, merge_scenes,
 };
 use crate::net::http::parse_body;
 
@@ -95,17 +95,6 @@ fn rule_history_matches_core_firings() {
     assert_eq!(h[1].actions_ok(), 1);
     assert_eq!(h[1].actions_failed(), 1);
     assert_eq!(h[1].eval_ms, 4);
-}
-
-#[test]
-fn matter_nodes_parse_with_extra_fields() {
-    let body: MatterNodesResponse =
-        parse_body("/plugins/matter/nodes", fixture!("matter_nodes.json")).unwrap();
-    assert_eq!(body.nodes.len(), 2);
-    assert_eq!(body.nodes[0].node_id, "1");
-    assert_eq!(body.nodes[1].node_id, "42", "numeric ids become strings");
-    assert_eq!(body.nodes[1].device_count, 1);
-    assert_eq!(body.nodes[1].extra["name"], "Kitchen plug");
 }
 
 #[test]

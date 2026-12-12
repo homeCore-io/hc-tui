@@ -1,11 +1,10 @@
-//! Plugins: Installed (with each plugin's detail), Catalog, Runtimes,
-//! and Matter when the Matter plugin is installed.
+//! Plugins: Installed (with each plugin's detail), Catalog and Runtimes.
 //!
 //! Changes need `plugins:write` (the admin role); everyone else who can
 //! see plugins gets the lists and details without the keys that change
 //! anything.
 
-use super::{Binding, DELETE, DOWN, ENTER, ESC, SPACE, Screen, ScreenId, UP, moves, press};
+use super::{Binding, DELETE, DOWN, ENTER, ESC, SPACE, Screen, ScreenId, UP, moves};
 use crate::app::manage::logs::LogLevelFilter;
 use crate::app::{App, Load, PluginDetailPanel, PluginsSub};
 use crossterm::event::KeyCode;
@@ -270,31 +269,6 @@ fn runtime_bindings(app: &App, admin: bool) -> Vec<Binding> {
     v
 }
 
-fn matter_bindings(admin: bool) -> Vec<Binding> {
-    let mut v = vec![
-        Binding::new(DOWN, "j", "move down", |a| {
-            a.on_key_matter(press(KeyCode::Down))
-        })
-        .more(),
-        Binding::new(UP, "k", "move up", |a| a.on_key_matter(press(KeyCode::Up))).more(),
-    ];
-    tabs(&mut v);
-    if admin {
-        v.extend([
-            Binding::new(&[KeyCode::Char('c')], "c", "commission", |a| {
-                a.on_key_matter(press(KeyCode::Char('c')))
-            }),
-            Binding::new(&[KeyCode::Char('i')], "i", "reinterview", |a| {
-                a.on_key_matter(press(KeyCode::Char('i')))
-            }),
-            Binding::new(DELETE, "x", "remove node", |a| {
-                a.on_key_matter(press(KeyCode::Char('x')))
-            }),
-        ]);
-    }
-    v
-}
-
 impl Screen for PluginsScreen {
     fn id(&self) -> ScreenId {
         ScreenId::Plugins
@@ -309,8 +283,6 @@ impl Screen for PluginsScreen {
             PluginsSub::Installed => installed_bindings(app, admin),
             PluginsSub::Catalog => catalog_bindings(admin),
             PluginsSub::Runtimes => runtime_bindings(app, admin),
-            // Matter keeps the admin role check it always had.
-            PluginsSub::Matter => matter_bindings(app.is_admin()),
         }
     }
 
@@ -325,9 +297,6 @@ impl Screen for PluginsScreen {
         if app.can("plugins:write") && matches!(app.plugins_tab.manage.runtimes, Load::Idle) {
             app.load_runtimes();
         }
-        if app.plugin_sub() == PluginsSub::Matter {
-            app.refresh_matter_nodes();
-        }
     }
 
     fn refresh(&self, app: &mut App) {
@@ -335,9 +304,6 @@ impl Screen for PluginsScreen {
         app.start_sync();
         app.load_registry();
         app.load_runtimes();
-        if app.plugin_sub() == PluginsSub::Matter {
-            app.refresh_matter_nodes();
-        }
     }
 
     fn searchable(&self, app: &App) -> bool {
@@ -556,11 +522,7 @@ mod tests {
         a.step_plugins_sub(true);
         assert_eq!(a.plugin_sub(), PluginsSub::Runtimes);
         a.step_plugins_sub(true);
-        assert_eq!(
-            a.plugin_sub(),
-            PluginsSub::Installed,
-            "no Matter without the plugin"
-        );
+        assert_eq!(a.plugin_sub(), PluginsSub::Installed);
         a.step_plugins_sub(false);
         assert_eq!(a.plugin_sub(), PluginsSub::Runtimes);
     }

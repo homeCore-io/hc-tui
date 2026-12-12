@@ -61,25 +61,13 @@ impl PluginDetailPanel {
 }
 
 /// The Plugins screen's tabs. Runtimes shows to those who can manage
-/// plugins, Matter only when the Matter plugin is installed.
+/// plugins. (Matter is paired in the web app, on the Matter plugin's own page.)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PluginsSub {
     #[default]
     Installed,
     Catalog,
     Runtimes,
-    Matter,
-}
-
-impl PluginsSub {
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Installed => "Installed",
-            Self::Catalog => "Catalog",
-            Self::Runtimes => "Runtimes",
-            Self::Matter => "Matter",
-        }
-    }
 }
 
 #[derive(Debug)]
@@ -291,16 +279,6 @@ impl App {
         }
     }
 
-    /// Whether the Matter plugin is installed, which brings its tab.
-    pub fn has_matter(&self) -> bool {
-        // Core proxies Matter through the plugin's controller device.
-        self.device_by_id("matter_controller").is_some()
-            || self
-                .plugins
-                .iter()
-                .any(|p| p.plugin_id.trim_start_matches("plugin.") == "matter")
-    }
-
     pub fn move_plugin(&mut self, delta: isize) {
         let ids = self.plugin_view_ids();
         self.plugins_tab.sel.move_by(delta, &ids);
@@ -311,9 +289,6 @@ impl App {
         let mut v = vec![PluginsSub::Installed, PluginsSub::Catalog];
         if self.can("plugins:write") {
             v.push(PluginsSub::Runtimes);
-        }
-        if self.has_matter() {
-            v.push(PluginsSub::Matter);
         }
         v
     }
@@ -348,7 +323,6 @@ impl App {
     /// Load what the tab on screen needs.
     pub fn on_plugin_sub_shown(&mut self) {
         match self.plugin_sub() {
-            PluginsSub::Matter => self.refresh_matter_nodes(),
             PluginsSub::Runtimes => {
                 if self.plugins_tab.manage.runtimes.ready().is_none() {
                     self.load_runtimes();

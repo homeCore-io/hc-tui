@@ -124,8 +124,6 @@ It is built with:
     version and the plugins placed on it, with the Python each runs on;
     Reset login makes it a new key, shown once. Its name and how many
     plugins it may hold can be changed.
-  - Matter, when the Matter plugin is installed: commission, reinterview
-    and remove nodes.
 - Temperatures are shown in the unit set on homeCore
   (`/system/status` `temperature_unit`); values on the bus are °C.
 - Live updates over `/api/v1/events/stream`: devices, rooms, scenes,
@@ -238,7 +236,7 @@ Screens:
   Rules: `Space` on/off, `x` delete. Plugin kinds: `Space` off/on, `n`
   where it's sent (needs core v0.1.123), `d` the plugin's choice.
   Ignored: `x` show them again.
-- Plugins: `←/→` tabs (Installed, Catalog, Runtimes, Matter). Installed:
+- Plugins: `←/→` tabs (Installed, Catalog, Runtimes). Installed:
   `Enter` detail, and for admins `Space` on/off, `s` start or stop, `R`
   restart, `U` update (when there is one), `x` uninstall. In the detail
   `←/→` moves between its tabs; Settings: `Enter` edit, `Space` change a
@@ -249,7 +247,6 @@ Screens:
   `R` reset login, `e` name and plugin limit (empty for none), `n` add
   a runtime (its key is shown once), `x` remove one (its plugins are
   uninstalled; the confirm names them) — admin.
-  Matter: `c` commission, `i` reinterview, `x` remove a node.
 - Rotations (homeCore 0.1.130): presets, playlists and favorites a device
   plays one at a time, each with what plays now and next and any choice its
   device no longer has. `p` or `Space` plays the choice for now, `s` skips
@@ -343,7 +340,5 @@ This client uses:
   `GET /alert-rules/{id}/automations`, `GET /alerts/kinds`,
   `PUT /alerts/kinds/{plugin_id}/{topic}`, `GET /notify/channels`;
   a plugin's log is `GET /logs/stream?plugin_id=` (WebSocket, admin)
-- `GET /plugins/matter/nodes`, `POST /plugins/matter/commission`,
-  `POST /plugins/matter/reinterview`, `DELETE /plugins/matter/nodes/{id}`
 
 All paths are under `/api/v1`.

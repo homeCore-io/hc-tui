@@ -1,11 +1,9 @@
 //! State for the Settings screens (People, Data & backups, Logs,
-//! Events, Audit, System) plus Modes and Plugins › Matter, which grew
-//! up here.
+//! Events, Audit, System) plus Modes, which grew up here.
 
 pub mod audit;
 pub mod backup;
 pub mod logs;
-pub mod matter;
 pub mod modes;
 pub mod people;
 pub mod rotations;
@@ -31,7 +29,6 @@ pub struct ManageTab {
     pub mode_detail: Option<String>,
     pub users_sel: ListSel,
     pub user_editor: Option<UserEditor>,
-    pub matter: matter::MatterPanel,
     pub status: status::StatusPanel,
     pub logs: logs::LogsPanel,
     pub events: EventsPanel,
@@ -49,12 +46,6 @@ impl App {
         self.manage.modes_sel.resolve(&ids);
         let ids = self.user_view_ids();
         self.manage.users_sel.resolve(&ids);
-        let ids: Vec<String> = self
-            .matter_nodes
-            .iter()
-            .map(|n| n.node_id.clone())
-            .collect();
-        self.manage.matter.sel.resolve(&ids);
         let ids: Vec<String> = self.audit_ids();
         self.manage.audit.sel.resolve(&ids);
         let ids = self.event_row_ids();

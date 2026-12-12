@@ -24,14 +24,6 @@ pub fn edit_text(field: &mut String, key: KeyEvent) -> bool {
     }
 }
 
-/// Like [`edit_text`] but only accepts ASCII digits.
-pub fn edit_digits(field: &mut String, key: KeyEvent) -> bool {
-    match key.code {
-        KeyCode::Char(ch) if !ch.is_ascii_digit() => true,
-        _ => edit_text(field, key),
-    }
-}
-
 // ── Confirmation ────────────────────────────────────────────────────────────
 
 /// Something destructive, waiting for `y`.
@@ -67,9 +59,6 @@ pub enum ConfirmAction {
     },
     DeleteMode {
         id: String,
-    },
-    RemoveMatterNode {
-        node_id: String,
     },
     UninstallPlugin {
         plugin_id: String,
@@ -501,40 +490,6 @@ impl ModeEditor {
         body
     }
 }
-// ── Matter commission editor ────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MatterCommissionField {
-    PairingCode,
-    Name,
-    Room,
-    Discriminator,
-    Passcode,
-}
-
-#[derive(Debug, Clone)]
-pub struct MatterCommissionEditor {
-    pub pairing_code: String,
-    pub name: String,
-    pub room: String,
-    pub discriminator: String,
-    pub passcode: String,
-    pub field: MatterCommissionField,
-}
-
-impl Default for MatterCommissionEditor {
-    fn default() -> Self {
-        Self {
-            pairing_code: String::new(),
-            name: String::new(),
-            room: String::new(),
-            discriminator: String::new(),
-            passcode: String::new(),
-            field: MatterCommissionField::PairingCode,
-        }
-    }
-}
-
 // ── Rule filter bar ─────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -565,8 +520,6 @@ impl App {
             self.on_key_user_editor(key);
         } else if self.manage.mode_editor.is_some() {
             self.on_key_mode_editor(key);
-        } else if self.manage.matter.editor.is_some() {
-            self.on_key_matter_editor(key);
         } else {
             return false;
         }
@@ -689,38 +642,6 @@ impl App {
             }
         }
     }
-
-    fn on_key_matter_editor(&mut self, key: KeyEvent) {
-        let Some(ed) = self.manage.matter.editor.as_mut() else {
-            return;
-        };
-        use MatterCommissionField as F;
-        match key.code {
-            KeyCode::Esc => {
-                self.manage.matter.editor = None;
-                self.status = "Matter commission canceled".to_string();
-            }
-            KeyCode::Tab | KeyCode::BackTab => {
-                ed.field = match ed.field {
-                    F::PairingCode => F::Name,
-                    F::Name => F::Room,
-                    F::Room => F::Discriminator,
-                    F::Discriminator => F::Passcode,
-                    F::Passcode => F::PairingCode,
-                };
-            }
-            KeyCode::Enter => self.save_matter_editor(),
-            _ => {
-                match ed.field {
-                    F::PairingCode => edit_text(&mut ed.pairing_code, key),
-                    F::Name => edit_text(&mut ed.name, key),
-                    F::Room => edit_text(&mut ed.room, key),
-                    F::Discriminator => edit_digits(&mut ed.discriminator, key),
-                    F::Passcode => edit_digits(&mut ed.passcode, key),
-                };
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -754,19 +675,5 @@ mod tests {
         ed.cycle_security(false);
         ed.cycle_security(false);
         assert!(ed.changes().is_empty(), "back where it was");
-    }
-
-    #[test]
-    fn digits_only() {
-        let mut s = String::new();
-        edit_digits(
-            &mut s,
-            KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE),
-        );
-        edit_digits(
-            &mut s,
-            KeyEvent::new(KeyCode::Char('7'), KeyModifiers::NONE),
-        );
-        assert_eq!(s, "7");
     }
 }
