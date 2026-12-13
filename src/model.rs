@@ -917,37 +917,6 @@ pub struct ModeRecord {
     pub definition: Option<serde_json::Value>,
 }
 
-// ── Matter ──────────────────────────────────────────────────────────────────
-
-/// One commissioned node from `GET /plugins/matter/nodes`. The plugin
-/// publishes `{node_id, device_count}`; anything else it adds is kept.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MatterNode {
-    #[serde(deserialize_with = "string_or_number")]
-    pub node_id: String,
-    #[serde(default)]
-    pub device_count: u64,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct MatterNodesResponse {
-    #[serde(default)]
-    pub nodes: Vec<MatterNode>,
-}
-
-fn string_or_number<'de, D>(d: D) -> Result<String, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let v = Value::deserialize(d)?;
-    Ok(match v {
-        Value::String(s) => s,
-        other => other.to_string(),
-    })
-}
-
 /// A rotation (homeCore 0.1.130): presets, playlists or favorites one
 /// device plays one at a time. Made and changed in the app; here they are
 /// listed, played and skipped.

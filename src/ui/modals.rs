@@ -3,8 +3,7 @@
 
 use super::widgets::{centered_rect, highlight, input, mask};
 use crate::app::editors::{
-    DeviceEditField, MatterCommissionField, ModeEditField, ModeKind, RuleFilterField,
-    UserEditField, UserEditMode,
+    DeviceEditField, ModeEditField, ModeKind, RuleFilterField, UserEditField, UserEditMode,
 };
 use crate::app::plugins::progress_percent;
 use crate::app::{App, Load, StreamingAction, StreamingStage};
@@ -22,7 +21,6 @@ pub fn draw_overlays(frame: &mut Frame<'_>, app: &App) {
     draw_area_editor(frame, app);
     draw_user_editor(frame, app);
     draw_mode_editor(frame, app);
-    draw_matter_editor(frame, app);
     if app.plugins_tab.streaming.is_some() {
         draw_streaming_modal(frame, app);
     }
@@ -376,44 +374,6 @@ fn draw_mode_editor(frame: &mut Frame<'_>, app: &App) {
         &format!("Tab field  |  ←/→ change  |  Enter {verb}  |  Esc cancel"),
         r[i],
     );
-}
-
-fn draw_matter_editor(frame: &mut Frame<'_>, app: &App) {
-    let Some(ed) = &app.manage.matter.editor else {
-        return;
-    };
-    let inner = modal(frame, 72, 68, "Matter Commission");
-    let r = rows(inner, 5);
-    use MatterCommissionField as F;
-    frame.render_widget(
-        input(
-            &ed.pairing_code,
-            "Pairing Code (manual code)",
-            ed.field == F::PairingCode,
-        ),
-        r[0],
-    );
-    frame.render_widget(
-        input(&ed.name, "Name (optional)", ed.field == F::Name),
-        r[1],
-    );
-    frame.render_widget(
-        input(&ed.room, "Room (optional)", ed.field == F::Room),
-        r[2],
-    );
-    frame.render_widget(
-        input(
-            &ed.discriminator,
-            "Discriminator (optional)",
-            ed.field == F::Discriminator,
-        ),
-        r[3],
-    );
-    frame.render_widget(
-        input(&ed.passcode, "Passcode (optional)", ed.field == F::Passcode),
-        r[4],
-    );
-    help(frame, "Tab field  |  Enter commission  |  Esc cancel", r[5]);
 }
 
 /// A hub variable's value in a few characters: strings bare, the rest as JSON.

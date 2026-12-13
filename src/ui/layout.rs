@@ -293,9 +293,6 @@ pub fn modal_hints(app: &App) -> Option<Vec<&'static str>> {
     if app.manage.mode_editor.is_some() {
         return Some(vec!["Tab field", "←/→ change", "Enter save", "Esc cancel"]);
     }
-    if app.manage.matter.editor.is_some() {
-        return Some(vec!["Tab field", "Enter commission", "Esc cancel"]);
-    }
     if app.home.picker.is_some() {
         return Some(vec![
             "type to search",

@@ -33,8 +33,8 @@ pub mod selection;
 use crate::cache::{CacheSnapshot, CacheStore, SavedSession};
 use crate::config::AutoLoginConfig;
 use crate::model::{
-    Alert, Area, DeviceState, EventEntry, MatterNode, ModeRecord, PluginRecord, Rule, Scene,
-    SystemStatus, TempUnit, UserInfo, merge_scenes,
+    Alert, Area, DeviceState, EventEntry, ModeRecord, PluginRecord, Rule, Scene, SystemStatus,
+    TempUnit, UserInfo, merge_scenes,
 };
 use crate::net::sse::StreamMsg;
 use crate::net::ws::{LogMsg, WsMsg};
@@ -254,7 +254,6 @@ pub struct App {
     pub users: Vec<UserInfo>,
     pub plugins: Vec<PluginRecord>,
     pub modes: Vec<ModeRecord>,
-    pub matter_nodes: Vec<MatterNode>,
     pub alerts: Vec<Alert>,
     pub system_status: Option<SystemStatus>,
     pub temp_unit: TempUnit,
@@ -320,7 +319,6 @@ impl App {
             users: Vec::new(),
             plugins: Vec::new(),
             modes: Vec::new(),
-            matter_nodes: Vec::new(),
             alerts: Vec::new(),
             system_status: None,
             temp_unit: TempUnit::default(),
@@ -613,7 +611,6 @@ impl App {
         self.users.clear();
         self.plugins.clear();
         self.modes.clear();
-        self.matter_nodes.clear();
         self.alerts.clear();
         self.system_status = None;
         self.views = Views::default();
@@ -1332,7 +1329,6 @@ impl App {
             C::DeleteRuleGroup { id, name } => self.delete_rule_group(id, name),
             C::DeleteUser { id, username } => self.delete_user(id, username),
             C::DeleteMode { id } => self.delete_mode(id),
-            C::RemoveMatterNode { node_id } => self.remove_matter_node(node_id),
             C::UninstallPlugin { plugin_id } => self.uninstall_plugin(plugin_id),
             C::ImportRules => self.run_backup_action(manage::backup::BackupAction::ImportRules),
             C::ImportScenes => self.run_backup_action(manage::backup::BackupAction::ImportScenes),
@@ -1445,7 +1441,7 @@ pub(crate) mod test_support {
             }
             (ScreenId::Automations, 2) => a.rules_tab.groups = Some(Default::default()),
             (ScreenId::Alerts, n @ 1..=3) => a.alerts_tab.sub = alerts::AlertsSub::ALL[n],
-            (ScreenId::Plugins, 1) => a.plugins_tab.sub = PluginsSub::Matter,
+            (ScreenId::Plugins, 1) => a.plugins_tab.sub = PluginsSub::Runtimes,
             (ScreenId::Plugins, 3) => a.plugins_tab.sub = PluginsSub::Catalog,
             (ScreenId::Plugins, 2) => {
                 a.plugins_tab.detail = Some(plugins::PluginDetail::new("p".into()))

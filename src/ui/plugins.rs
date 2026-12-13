@@ -1,4 +1,4 @@
-//! Plugins: the tabs (Installed, Catalog, Runtimes, Matter), the
+//! Plugins: the tabs (Installed, Catalog, Runtimes), the
 //! per-plugin detail with its own tabs, and the Plugins boxes (an
 //! action's parameters, choosing a runtime, a new runtime key).
 
@@ -55,7 +55,6 @@ pub fn draw_plugins_tab(frame: &mut Frame<'_>, app: &App, area: Rect) {
                 Load::Ready(r) => Line::from(format!("Runtimes ({})", r.len())),
                 _ => Line::from("Runtimes"),
             },
-            PluginsSub::Matter => Line::from(s.title()),
         })
         .collect();
     let sub = app.plugin_sub();
@@ -85,7 +84,6 @@ pub fn draw_plugins_tab(frame: &mut Frame<'_>, app: &App, area: Rect) {
         }
         PluginsSub::Catalog => draw_catalog(frame, app, body),
         PluginsSub::Runtimes => draw_runtimes(frame, app, body),
-        PluginsSub::Matter => super::manage::draw_matter(frame, app, body),
     }
 }
 
