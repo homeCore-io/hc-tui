@@ -2,15 +2,78 @@
 
 [![CI](https://github.com/homeCore-io/hc-tui/actions/workflows/ci.yml/badge.svg)](https://github.com/homeCore-io/hc-tui/actions/workflows/ci.yml) [![Release](https://github.com/homeCore-io/hc-tui/actions/workflows/release.yml/badge.svg)](https://github.com/homeCore-io/hc-tui/actions/workflows/release.yml) [![Dashboard](https://img.shields.io/badge/builds-dashboard-blue?style=flat-square)](https://homecore-io.github.io/ci-glance/)
 
-`hc-tui` is a terminal UI client for the homeCore home automation server.
+homeCore in a terminal: the house, its automations and its upkeep, over SSH or
+on a machine with no browser.
 
-It is built with:
-- Rust
-- [`ratatui`](https://github.com/ratatui/ratatui/)
-- `crossterm`
-- `reqwest`
+```text
+homeCore                                                                                     admin · offline ○
+┌──────────────────┐┌Devices─────────────────────────────────────────────────────────────────────────────────┐
+│1 Home            ││ All │ Lights │ Climate │ Media │ Covers │ Locks │ Sensors │ Offline (0) │ Removed      │
+│2 Rooms           │└────────────────────────────────────────────────────────────────────────────────────────┘
+│3 Devices         │┌ 8 devices · all · sort: name · view: group┐┌ Controls  Tab to set ─────────────────────┐
+│4 Scenes          ││ basement                                  ││  Loading controls...                      │
+│5 Modes           ││  ● Water heater leak sensor   100%        │└───────────────────────────────────────────┘
+│6 Helpers         ││ entry                                     │┌Detail─────────────────────────────────────┐
+│7 Automations     ││  ● Front door lock            Locked     8││Water heater leak sensor                   │
+│8 Alerts          ││ hall                                      ││                                           │
+│9 Plugins         ││  ● Hallway thermostat         Heat       2││Device ID  : yolink.leak1                  │
+│──── Settings ────││ kitchen                                   ││Status     : 100%                          │
+│  Rotations       ││  ● Ceiling lights             Off         ││Available  : Online                        │
+│  People          ││  ● Island pendants            On          ││Room       : basement                      │
+│  Data & backups  ││ living_room                               ││Security   : as its type says              │
+│  Logs            ││  ● Reading lamp               On          ││Plugin     : Test                          │
+│  Events          ││  ● TV strip                   On          ││                                           │
+│  Audit           ││ porch                                     ││Battery    : 100% [██████████]             │
+│  System          ││  ● Outdoor sensor             3.5°C      9││                                           │
+│                  ││                                           ││─── Other ───                              │
+│                  ││                                           ││  Leak         false                       │
+│                  ││                                           ││                                           │
+│                  ││                                           ││                                           │
+└──────────────────┘└───────────────────────────────────────────┘└───────────────────────────────────────────┘
+ Enter credentials and press Enter
+ Tab control  Space on/off  Enter edit  h history  / search  ? keys
+```
 
-## What It Supports
+*The Devices screen, drawn by hc-tui's own render test with made-up devices.
+It is not signed in to a homeCore there, so the header says offline.*
+
+It has the web app's screens under the same names, updates live, and works
+from the keyboard alone. Written in Rust with
+[`ratatui`](https://github.com/ratatui/ratatui/).
+
+Using it is in the docs: https://homecore.io/docs/tools/hc-tui
+
+## At a glance
+
+- **Home** is yours: the rooms, devices, scenes, modes, helpers and
+  automations you pin, under headings you name.
+- **Rooms and Devices** switch, dim, lock and set anything, with controls
+  built from what each device says it takes, and a day of history.
+- **Scenes, Modes, Helpers and Automations** run, switch, make and edit.
+  An automation shows what starts it in words and how its last runs went.
+- **Alerts** shows what is open, where it came from and what you can do
+  about it.
+- **Plugins** installs, updates, starts and stops them, fills in their
+  settings and runs their actions.
+- **Settings** covers people and API keys, displays, backups and restore,
+  logs, events, the audit trail and the system.
+- A screen shows only to roles that can use it, and everything that deletes
+  asks first.
+
+## Run
+
+Download a build from the
+[releases](https://github.com/homeCore-io/hc-tui/releases), or from a
+checkout:
+
+```bash
+cargo run -- --base-url http://127.0.0.1:8080
+```
+
+`--base-url` is homeCore's address, without `/api/v1`. The first screen asks
+you to sign in.
+
+## Every screen, in detail
 
 - Login with homeCore auth (`/api/v1/auth/login`). The session (access
   token, refresh token and expiry) is saved and refreshed before it
@@ -132,15 +195,8 @@ It is built with:
   reconnect or a `lagged` notice.
 - Every delete, uninstall and import asks for `y` first.
 
-## Run
+## Files
 
-```bash
-cargo run -- --base-url http://127.0.0.1:8080
-```
-
-`--base-url` should point to the homeCore server root (without `/api/v1`).
-
-Files:
 - Config: `--config`, else `$XDG_CONFIG_HOME/hc-tui/config.toml`
   (`~/.config/hc-tui/config.toml`), else `./config/config.toml` when only
   that exists. See `config/config.toml.example`.
@@ -155,7 +211,7 @@ Files:
 
 Directories the TUI creates are 0700 and files 0600.
 
-## Caching Behavior
+## Caching
 
 - After sign-in the TUI shows cached data at once and syncs in the
   background. A spinner in the status bar shows work in flight.
@@ -166,7 +222,7 @@ Directories the TUI creates are 0700 and files 0600.
 - `r` syncs again. Live changes come from the WebSocket.
 - The log WebSocket is open only while Logs is on screen.
 
-## Key Bindings
+## Keys
 
 The footer shows the main keys of the screen you are on; `?` lists all
 of them. Both come from the same table in each screen's module
@@ -246,7 +302,7 @@ Screens:
   and any update waiting), `U` update its interpreter, such as Python (restarts the plugins it names),
   `R` reset login, `e` name and plugin limit (empty for none), `n` add
   a runtime (its key is shown once), `x` remove one (its plugins are
-  uninstalled; the confirm names them) — admin.
+  uninstalled; the confirm names them). Admins only.
 - Rotations (homeCore 0.1.130): presets, playlists and favorites a device
   plays one at a time, each with what plays now and next and any choice its
   device no longer has. `p` or `Space` plays the choice for now, `s` skips
@@ -286,7 +342,7 @@ Screens:
   `R` restart core (admin, asks first).
 - `/` searches People, API keys, Data & backups, Logs, Events and Audit.
 
-## homeCore API Integration
+## The homeCore API it uses
 
 This client uses:
 - `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`,
