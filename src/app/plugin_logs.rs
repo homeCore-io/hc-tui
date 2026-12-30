@@ -124,10 +124,12 @@ impl App {
                 logs.connected = false;
                 logs.last_error = Some(reason);
             }
-            LogMsg::Line(line) => {
-                if !logs.level.passes(&line.level) {
-                    return;
-                }
+            LogMsg::Line(_) | LogMsg::Lagged { .. } => {
+                let line = match msg {
+                    LogMsg::Line(line) if logs.level.passes(&line.level) => line,
+                    LogMsg::Lagged { dropped } => super::manage::logs::skipped_marker(dropped),
+                    _ => return,
+                };
                 logs.lines.push_back(line);
                 if logs.lines.len() > MAX_LINES {
                     logs.lines.pop_front();
@@ -251,6 +253,15 @@ mod tests {
         let lines = &a.plugins_tab.detail.as_ref().unwrap().logs.lines;
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].message, "now");
+        // Skipped lines leave a marker, from this stream only.
+        a.on_plugin_log(run, LogMsg::Lagged { dropped: 40 });
+        a.on_plugin_log(run + 1000, LogMsg::Lagged { dropped: 7 });
+        let lines = &a.plugins_tab.detail.as_ref().unwrap().logs.lines;
+        assert_eq!(lines.len(), 2);
+        assert_eq!(
+            lines[1].message,
+            "40 lines skipped: this screen fell behind"
+        );
     }
 
     #[test]
