@@ -641,7 +641,8 @@ fn draw_logs(frame: &mut Frame<'_>, app: &App, area: Rect) {
             let color = match line.level.to_uppercase().as_str() {
                 "ERROR" => Color::Red,
                 "WARN" => Color::Yellow,
-                "DEBUG" | "TRACE" => Color::DarkGray,
+                // NOTE is the marker where lines were skipped.
+                "DEBUG" | "TRACE" | "NOTE" => Color::DarkGray,
                 _ => Color::White,
             };
             Line::from(vec![

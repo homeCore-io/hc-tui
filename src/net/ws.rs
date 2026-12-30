@@ -58,6 +58,10 @@ pub enum LogMsg {
     Connected,
     Disconnected(String),
     Line(LogLine),
+    /// The server skipped `dropped` lines because the client fell behind.
+    Lagged {
+        dropped: u64,
+    },
 }
 
 /// Exponential backoff from 1s, doubling, capped at 30s.
@@ -137,6 +141,24 @@ pub fn classify_event_frame(text: &str) -> Option<WsMsg> {
     Some(WsMsg::Event(value))
 }
 
+/// Interpret one text frame from `/logs/stream`, asked for with
+/// `notices=true`: a log line, or the notice that lines were skipped.
+///
+/// Every field of a [`LogLine`] has a default, so a notice would parse as
+/// an empty line; `type`, which no line has, is looked at first. A frame
+/// with a `type` this version does not know is not a line either.
+pub fn classify_log_frame(text: &str) -> Option<LogMsg> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    match value.get("type") {
+        None => serde_json::from_value(value).ok().map(LogMsg::Line),
+        Some(kind) if kind.as_str() == Some("lagged") => {
+            let dropped = value.get("dropped").and_then(Value::as_u64)?;
+            (dropped > 0).then_some(LogMsg::Lagged { dropped })
+        }
+        Some(_) => None,
+    }
+}
+
 /// Run the live event stream until the task is aborted. Reconnects with
 /// backoff; sends `Connected` on each successful connect.
 pub fn spawn_events_stream<T: From<WsMsg> + Send + 'static>(
@@ -211,6 +233,21 @@ pub struct LogParams {
     pub plugin_id: String,
 }
 
+/// The log stream's address. `notices=true` asks homeCore to say when it
+/// skipped lines for us; an older homeCore ignores it and never does.
+fn log_stream_url(base: &str, token: &str, params: &LogParams) -> String {
+    with_token(
+        base,
+        token,
+        &[
+            ("level", params.level.as_str()),
+            ("target", params.target.as_str()),
+            ("plugin_id", params.plugin_id.as_str()),
+            ("notices", "true"),
+        ],
+    )
+}
+
 /// Run `/logs/stream` until aborted.
 pub fn spawn_log_stream<T: From<LogMsg> + Send + 'static>(
     client: HomeCoreClient,
@@ -226,15 +263,7 @@ pub fn spawn_log_stream<T: From<LogMsg> + Send + 'static>(
                 tokio::time::sleep(backoff.next_delay()).await;
                 continue;
             };
-            let url = with_token(
-                &client.ws_url("/logs/stream"),
-                &token,
-                &[
-                    ("level", params.level.as_str()),
-                    ("target", params.target.as_str()),
-                    ("plugin_id", params.plugin_id.as_str()),
-                ],
-            );
+            let url = log_stream_url(&client.ws_url("/logs/stream"), &token, &params);
             let reason = match connect_async(url.as_str()).await {
                 Ok((stream, _)) => {
                     let connected_at = std::time::Instant::now();
@@ -246,8 +275,8 @@ pub fn spawn_log_stream<T: From<LogMsg> + Send + 'static>(
                     while let Some(msg) = next_frame(&mut read).await {
                         match msg {
                             Ok(Message::Text(text)) => {
-                                if let Ok(line) = serde_json::from_str::<LogLine>(&text)
-                                    && tx.send(LogMsg::Line(line)).is_err()
+                                if let Some(m) = classify_log_frame(&text)
+                                    && tx.send(m).is_err()
                                 {
                                     return;
                                 }
@@ -302,6 +331,26 @@ mod tests {
     }
 
     #[test]
+    fn log_frames_are_lines_or_the_skipped_notice() {
+        match classify_log_frame(r#"{"type":"lagged","dropped":312}"#) {
+            Some(LogMsg::Lagged { dropped }) => assert_eq!(dropped, 312),
+            other => panic!("unexpected {other:?}"),
+        }
+        match classify_log_frame(
+            r#"{"timestamp":"2026-12-30T10:00:00Z","level":"INFO","target":"hc_core","message":"up","fields":{"type":"lagged"}}"#,
+        ) {
+            Some(LogMsg::Line(line)) => assert_eq!(line.message, "up"),
+            other => panic!("unexpected {other:?}"),
+        }
+        // Not lines: a notice that counts nothing, a kind this version
+        // does not know, and what is not JSON.
+        assert!(classify_log_frame(r#"{"type":"lagged"}"#).is_none());
+        assert!(classify_log_frame(r#"{"type":"lagged","dropped":0}"#).is_none());
+        assert!(classify_log_frame(r#"{"type":"later","message":"x"}"#).is_none());
+        assert!(classify_log_frame("ping").is_none());
+    }
+
+    #[test]
     fn log_urls_carry_only_set_params() {
         let url = with_token(
             "ws://h/api/v1/logs/stream",
@@ -311,6 +360,18 @@ mod tests {
         assert_eq!(
             url,
             "ws://h/api/v1/logs/stream?token=t%20k&level=warn&plugin_id=plugin.x"
+        );
+    }
+
+    #[test]
+    fn the_log_stream_asks_for_notices() {
+        let params = LogParams {
+            level: "info".into(),
+            ..LogParams::default()
+        };
+        assert_eq!(
+            log_stream_url("ws://h/api/v1/logs/stream", "t", &params),
+            "ws://h/api/v1/logs/stream?token=t&level=info&notices=true"
         );
     }
 }

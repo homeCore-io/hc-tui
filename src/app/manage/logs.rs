@@ -13,6 +13,27 @@ use tokio::task::JoinHandle;
 
 const MAX_LINES: usize = 500;
 
+/// The level of the marker line that stands where lines were skipped. No
+/// log line has it, and it shows whatever level is chosen.
+pub const SKIPPED_LEVEL: &str = "NOTE";
+
+/// The marker for `dropped` lines homeCore skipped because this screen
+/// read too slowly, stamped now (UTC, as homeCore stamps its lines).
+pub fn skipped_marker(dropped: u64) -> LogLine {
+    let said = if dropped == 1 {
+        "One line skipped".to_string()
+    } else {
+        format!("{dropped} lines skipped")
+    };
+    LogLine {
+        timestamp: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+        level: SKIPPED_LEVEL.to_string(),
+        target: "hc-tui".to_string(),
+        message: format!("{said}: this screen fell behind"),
+        fields: serde_json::Value::Null,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LogLevelFilter {
     Error,
@@ -125,10 +146,12 @@ impl App {
                 logs.connected = false;
                 logs.last_error = Some(reason);
             }
-            LogMsg::Line(line) => {
-                if !logs.level.passes(&line.level) {
-                    return;
-                }
+            LogMsg::Line(_) | LogMsg::Lagged { .. } => {
+                let line = match msg {
+                    LogMsg::Line(line) if logs.level.passes(&line.level) => line,
+                    LogMsg::Lagged { dropped } => skipped_marker(dropped),
+                    _ => return,
+                };
                 logs.lines.push_back(line);
                 if logs.lines.len() > MAX_LINES {
                     logs.lines.pop_front();
@@ -235,6 +258,37 @@ mod tests {
             "level": "INFO", "target": target, "message": message
         }))
         .unwrap()
+    }
+
+    #[tokio::test]
+    async fn skipped_lines_leave_a_marker_at_any_level() {
+        let mut a = signed_in(Role::Admin);
+        a.screen = crate::screens::ScreenId::Logs;
+        a.manage.logs.level = LogLevelFilter::Error;
+        a.update_log_stream();
+        a.on_log_msg(LogMsg::Line(line("hc_core", "quiet")));
+        a.on_log_msg(LogMsg::Lagged { dropped: 312 });
+        a.on_log_msg(LogMsg::Lagged { dropped: 1 });
+        let got: Vec<(&str, &str)> = a
+            .manage
+            .logs
+            .lines
+            .iter()
+            .map(|l| (l.level.as_str(), l.message.as_str()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (SKIPPED_LEVEL, "312 lines skipped: this screen fell behind"),
+                (SKIPPED_LEVEL, "One line skipped: this screen fell behind"),
+            ],
+            "the INFO line is below the chosen level; the markers are not"
+        );
+        assert_eq!(
+            a.manage.logs.lines[0].timestamp.len(),
+            24,
+            "stamped like a line"
+        );
     }
 
     #[test]
